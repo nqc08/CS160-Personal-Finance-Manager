@@ -23,7 +23,7 @@ bool read_years(DynamicArray<int> &years){
             break;
         }
         bool exist = 0;
-        for (long i = 0; i < years.size; i++){
+        for (int i = 0; i < years.size; i++){
             if (years[i] == y) exist = 1;
         }
         if (!exist) years.push_back(y);
@@ -214,10 +214,10 @@ void show_income_breakdown()
         ENTER(0);
         return;
     } 
-    DynamicArray<int> totals;
+    DynamicArray<long long> totals;
     for(int i = 0; i < inSource.size; i++) totals.push_back(0);
     long long all = 0, grand = 0;
-    for (long i = 0; i < transList.size; i++){
+    for (int i = 0; i < transList.size; i++){
         Transaction t = transList[i];
         bool checkyears = 0;
         for (int j = 0; j < years.size; j++){
@@ -231,10 +231,10 @@ void show_income_breakdown()
         grand += t.amount;
     }
     cout << separate;
-    cout << "Years: "; for (long i = 0; i < years.size - 1; i++) cout << years[i] << ", ";
+    cout << "Years: "; for (int i = 0; i < years.size - 1; i++) cout << years[i] << ", ";
     cout << years[years.size-1] << "\n";
     cout << "TOTAL INCOME: " << all << "\n";
-    for (long i = 0; i < inSource.size; i++){
+    for (int i = 0; i < inSource.size; i++){
         cout << " " << inSource[i].name << "(ID: " << inSource[i].id << ")" << ": " << totals[i] << "\n";
     }
     if (all != grand) cout << "  [Deleted source]: " << all - grand << "\n";
@@ -254,10 +254,10 @@ void show_expense_breakdown()
         ENTER(0);
         return;
     } 
-    DynamicArray<int> totals;
+    DynamicArray<long long> totals;
     for(int i = 0; i < expCategory.size; i++) totals.push_back(0);
     long long all = 0, grand = 0;
-    for (long i = 0; i < transList.size; i++){
+    for (int i = 0; i < transList.size; i++){
         Transaction t = transList[i];
         bool checkyears = 0;
         for (int j = 0; j < years.size; j++){
@@ -271,10 +271,10 @@ void show_expense_breakdown()
         grand += t.amount;
     }
     cout << separate;
-    cout << "Years: "; for (long i = 0; i < years.size - 1; i++) cout << years[i] << ", ";
+    cout << "Years: "; for (int i = 0; i < years.size - 1; i++) cout << years[i] << ", ";
     cout << years[years.size-1] << "\n";
     cout << "TOTAL EXPENSE: " << all << "\n";
-    for (long i = 0; i < expCategory.size; i++){
+    for (int i = 0; i < expCategory.size; i++){
         cout << " " << expCategory[i].name << "(ID: " << expCategory[i].id << ")" << ": " << totals[i] << "\n";
     }
     if (all != grand) cout << "  [Deleted category]: " << all - grand << "\n";

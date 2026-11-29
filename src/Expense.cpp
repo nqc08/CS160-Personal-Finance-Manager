@@ -17,7 +17,7 @@ void add_new_category(DynamicArray<ExpenseCategory> &expCategory) {
     ExpenseCategory s;
     cin.ignore();
     while(true) {
-        cout << "Input source's ID: "; getline(cin, s.id);
+        cout << "Input category's ID: "; getline(cin, s.id);
         if(find_index_by_ID(expCategory, s.id) == -1) break;
 
         cout << "ID existed, please choose another ID!\n";
