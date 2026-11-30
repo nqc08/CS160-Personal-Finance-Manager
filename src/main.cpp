@@ -7,8 +7,8 @@
 #include "../include/Storage.h"
 #include "../include/RecurringTransaction.h"
 #include "../include/Statistics.h"
-#include <limits>
 
+#include <limits>
 #include<iostream>
 #include<string>
 #include<limits>
@@ -99,17 +99,17 @@ int main() {
                 case 0: break;
                 case 1: 
                     add_new_wallet(walletList);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(1);
                     break;
                 case 2: 
                     rename_wallet(walletList);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break; 
                 case 3: 
                     delete_wallet(walletList);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break;
                 case 4:
@@ -141,17 +141,17 @@ int main() {
                 case 0: break;
                 case 1:
                     add_new_source(inSource);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break; 
                 case 2:
                     rename_source(inSource);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break; 
                 case 3:
                     delete_source(inSource);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break;
                 case 4:
@@ -183,17 +183,17 @@ int main() {
                 case 0: break;
                 case 1:
                     add_new_category(expCategory);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break; 
                 case 2: 
                     rename_category(expCategory);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break; 
                 case 3:
                     delete_category(expCategory);
-                    saveCurrentData();
+                    if (!saveCurrentData()) return 1;
                     ENTER(0);
                     break;
                 case 4: 

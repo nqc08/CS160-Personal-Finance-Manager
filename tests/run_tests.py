@@ -6,7 +6,8 @@ import tempfile
 root = Path(__file__).resolve().parents[1]
 common = [str(root / 'src' / name) for name in (
     'RecurringTransaction.cpp', 'Transaction.cpp', 'Wallet.cpp',
-    'Income.cpp', 'Expense.cpp', 'display.cpp', 'Storage.cpp')]
+    'Income.cpp', 'Expense.cpp', 'display.cpp', 'Storage.cpp',
+    'Statistics.cpp')]
 
 with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     folder = Path(temporary)
