@@ -1,15 +1,15 @@
+#include "../include/Storage.h"
+#include "../include/Wallet.h"
+#include "../include/Income.h"
+#include "../include/Expense.h"
+#include "../include/DynamicArray.h"
+
 #include <iostream>
 #include <fstream>
 #include <string>
 #include <cstdint>
 #include <filesystem>
 #include <system_error>
-
-#include "../include/Storage.h"
-#include "../include/Wallet.h"
-#include "../include/Income.h"
-#include "../include/Expense.h"
-#include "../include/DynamicArray.h"
 
 namespace fs = std::filesystem;
 
