@@ -18,32 +18,35 @@ A lightweight, high-performance command-line interface (CLI) application for per
 
 ## 📂 Project Structure
 
-Recurring transaction files are implemented. `Statistics.h` and `Statistics.cpp` are planned and do not exist yet.
-
 ```text
-Personal_Finance_Manager/
+CS160-Personal-Finance-Manager/
 ├── include/
-│   ├── DynamicArray.h              # Template Dynamic Array (Use pointer) and template<typename>
-│   ├── Wallet.h                    # Manage wallet, wallet list and functions
-│   ├── Income.h                    # Manage income, income source, and functions
-│   ├── Expense.h                   # Manage expense, expense category, and functions
-│   ├── Transaction.h               # Manage transactions and functions
-│   ├── RecurringTransaction.h      # Manage recurring transtion and functions
-│   ├── Storage.h                   # Binary File I/O operations
-│   ├── Statistics.h                # Statistics & Reporting calculations
-│   ├── display.h                   # Display format
-└── src/
-│   ├── main.cpp                    # Entry point of the application    
-│   ├── display.cpp        
-│   ├── Wallet.cpp                  
-│   ├── Income.cpp                  
-│   ├── Expense.cpp                 
-│   ├── Transaction.cpp             
-│   ├── RecurringTransaction.cpp    
-│   ├── Storage.cpp                 
-│   ├── Statistics.cpp
-└── CONTRIBUTING.md                 # Structure of the application
-└── README.md                       # Brief description and instructions
+│   ├── DynamicArray.h          # Template dynamic array (new[] / delete[], expand, push_back, remove, swap)
+│   ├── Wallet.h                # Wallet struct and wallet CRUD/lookup/total balance API
+│   ├── Income.h                # IncomeSource struct and CRUD/lookup API
+│   ├── Expense.h               # ExpenseCategory struct and CRUD/lookup API
+│   ├── Transaction.h           # Date & Transaction structs, date helpers, record_transaction, CLI
+│   ├── RecurringTransaction.h  # RecurringTransaction struct and monthly scheduling API
+│   ├── Statistics.h            # PeriodSummary struct and time/wallet/annual statistics API
+│   ├── Storage.h               # LoadStatus enum and saveData/loadData prototypes
+│   └── display.h               # Console screen clearing, separator, pause, and menu prototypes
+├── src/
+│   ├── main.cpp                # Application entry point, startup load, recurring run, main menu loop
+│   ├── display.cpp             # Dashboard and submenu rendering
+│   ├── Wallet.cpp              # Wallet management implementation
+│   ├── Income.cpp              # IncomeSource management implementation
+│   ├── Expense.cpp             # ExpenseCategory management implementation
+│   ├── Transaction.cpp         # Transaction input, calendar validation, balance update, history view
+│   ├── RecurringTransaction.cpp# Monthly recurrence validation, generation, and CLI
+│   ├── Statistics.cpp          # Time, wallet, annual overview, and income/expense breakdown reporting
+│   └── Storage.cpp             # Versioned binary serialization (data/finance.dat)
+├── tests/
+│   ├── recurring_tests.cpp     # Unit & persistence tests for dates, recurring rules, and storage
+│   └── run_tests.py            # Automated build/test runner using temporary directories
+├── docs/
+│   └── RecurringTransactions.md# Detailed specification and guide for recurring transactions
+├── CONTRIBUTING.md             # Project Rules
+├── README.md                   # Overview, build instructions, and usage guide
 ```
 
 ## 🛠️ Running the Program
