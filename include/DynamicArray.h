@@ -7,10 +7,10 @@ public:
     T *data;
     int size, cap;
 
-    DynamicArray(int initCap = 4) : size(0), cap(initCap) { data = new T[cap]; }
+    DynamicArray(int initCap = 1) : size(0), cap(initCap) { data = new T[cap]; }
     ~DynamicArray() { delete[] data; }
 
-    void expand(int newCap) {
+    void resize(int newCap) {
         T *newData = new T[newCap];
         for(int i = 0; i < size; i++) {
             newData[i] = data[i];
@@ -21,8 +21,13 @@ public:
     }
 
     void push_back(const T &item) {
-        if(size >= cap) expand(cap * 2);
+        if(size >= cap) resize(cap * 2);
         data[size++] = item;
+    }
+
+    void pop_back() {
+        size--;
+        if(size <= cap / 4) resize(cap / 2);
     }
 
     void remove(int idx) {
@@ -31,13 +36,13 @@ public:
             data[i] = data[i + 1];
         }
         size--;
+        if(size <= cap / 4) resize(cap / 2);
     }
 
     T& operator[] (int idx) { return data[idx]; }
     const T& operator[] (int idx) const { return data[idx]; }
 
     void swap(DynamicArray<T>& other) noexcept {
-
         T* tempData = data;
         data = other.data;
         other.data = tempData;
