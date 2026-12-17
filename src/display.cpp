@@ -9,7 +9,11 @@ using namespace std;
 string separate = "---------------------------------------------------------------------------------\n";
 
 void clearScreen() {
-    cout << "\033[2J\033[3J\033[1;1H";
+#ifdef _WIN32
+    cout << "\033[2J\033[H" << std::flush;
+#else
+    cout << "\033[2J\033[3J\033[H" << std::flush;
+#endif
 }
 
 void ENTER(bool needIgnore) {
@@ -41,6 +45,8 @@ void dashboard() {
     cout << "4. Transaction\n";
     cout << "5. Recurring Transactions\n";
     cout << "6. Statistics and Reporting\n";
+    cout << "7. Backup current file\n";
+    cout << "8. Load file from Backup (overwrite current data)\n";
     cout << separate;
 }
 

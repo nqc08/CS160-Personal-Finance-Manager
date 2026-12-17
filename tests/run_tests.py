@@ -7,7 +7,7 @@ root = Path(__file__).resolve().parents[1]
 common = [str(root / 'src' / name) for name in (
     'RecurringTransaction.cpp', 'Transaction.cpp', 'Wallet.cpp',
     'Income.cpp', 'Expense.cpp', 'display.cpp', 'Storage.cpp',
-    'Statistics.cpp')]
+    'Statistics.cpp', 'StringUtils.cpp')]
 
 with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     folder = Path(temporary)
@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     tests = folder / 'tests'
     app = folder / 'app'
     subprocess.run(flags + [str(root / 'tests/recurring_tests.cpp')] + common + ['-o', str(tests)], check=True)
-    # loadData creates the data directory, just as it does during application startup.
+    # LoadData creates the data directory, just as it does during application startup.
     (folder / 'data').mkdir()
     subprocess.run([str(tests)], cwd=folder, check=True)
     subprocess.run(flags + [str(root / 'src/main.cpp')] + common + ['-o', str(app)], check=True)

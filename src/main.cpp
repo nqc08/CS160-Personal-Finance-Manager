@@ -12,10 +12,13 @@
 #include<iostream>
 #include<string>
 #include<limits>
+#include <filesystem>
+
 using namespace std;
 
 int main() {
-    LoadStatus status = loadData(
+
+    LoadStatus status = LoadData(
         walletList,
         inSource,
         expCategory,
@@ -36,14 +39,14 @@ int main() {
         case LoadStatus::INVALID_FILE:
             cerr << "Save file is corrupted or invalid!\n";
             return 1;
-            
+
         case LoadStatus::OPEN_ERROR:
             cerr << "Cannot access the data directory or save file!\n";
             return 1;
     }
 
     auto saveCurrentData = [&]() -> bool {
-        if (!saveData(
+        if (!SaveData(
             walletList,
             inSource,
             expCategory,
@@ -53,9 +56,9 @@ int main() {
             cerr << "Warning: Failed to save data!\n";
             return false;
         }
-
         return true;
     };
+    ENTER(false);
 
     int generated = process_recurring_transactions(current_date());
     // Persist transactions and monthly markers together before accepting more input.
@@ -70,7 +73,7 @@ int main() {
 
         int op; 
         cout << "Choose your option: ";
-        if (!(cin >> op) || op < 0 || op > 6) {
+        if (!(cin >> op) || op < 0 || op > 8) {
             if (cin.eof()) break;
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
@@ -283,9 +286,42 @@ int main() {
                     break;
             }
         }
+
+        if (op == 7) {
+            clearScreen();
+            if (CreateManualBackup())
+                cout << "Manual backup: SUCCESS.\n";
+            else
+                cout << "Manual backup: FAILED.\n";
+            ENTER(true);
+        }
+
+        if (op == 8) {
+            clearScreen();
+            if (!DisplayBackupList()) {
+                std::cerr << "Cannot display backup list.\n";
+                ENTER(true);
+                continue;
+            }
+            ReturnType backupStatus = LoadBackupManual(walletList,
+            inSource,
+            expCategory,
+            transList,
+            recurringList
+            );
+            if (backupStatus == ReturnType::FAILED) {
+                std::cerr << "Cannot load backup.\n";
+                ENTER(false);
+                continue;
+            }
+            if (backupStatus == ReturnType::CANCELLED)
+                continue;
+            ENTER(false);
+        }
     }
 
-    if (!saveCurrentData()) return 1;
+    if (!saveCurrentData())
+        return 1;
 
     return 0;
 }

@@ -1,8 +1,8 @@
-#include "RecurringTransaction.h"
-#include "Wallet.h"
-#include "Income.h"
-#include "Expense.h"
-#include "Storage.h"
+#include "../include/RecurringTransaction.h"
+#include "../include/Wallet.h"
+#include "../include/Income.h"
+#include "../include/Expense.h"
+#include "../include/Storage.h"
 #include <fstream>
 #include <cstdint>
 #include <cassert>
@@ -38,7 +38,7 @@ int main(int argc, char *argv[]) {
         RecurringTransaction pending = make_record("startup", true);
         pending.startDate = Date(1, 1, 2020);
         assert(add_recurring_transaction(pending));
-        assert(saveData(walletList, inSource, expCategory, transList, recurringList));
+        assert(SaveData(walletList, inSource, expCategory, transList, recurringList));
         return 0;
     }
 
@@ -98,9 +98,9 @@ int main(int argc, char *argv[]) {
     // Save and reload all lists. Loading must not apply balances a second time.
     const int savedTransactions = transList.size;
     const long long savedBalance = walletList[0].balance;
-    assert(saveData(walletList, inSource, expCategory, transList, recurringList));
+    assert(SaveData(walletList, inSource, expCategory, transList, recurringList));
     walletList.size = inSource.size = expCategory.size = transList.size = recurringList.size = 0;
-    assert(loadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
     assert(walletList.size == 1 && inSource.size == 1 && expCategory.size == 1);
     assert(recurringList.size == 2 && transList.size == savedTransactions);
     assert(walletList[0].balance == savedBalance);
@@ -115,7 +115,7 @@ int main(int argc, char *argv[]) {
         std::ofstream bad("data/finance.dat", std::ios::binary | std::ios::trunc);
         bad << "PFM";
     }
-    assert(loadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::INVALID_FILE);
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::INVALID_FILE);
     assert(transList.size == savedTransactions + 1 && recurringList.size == 2);
 
     // Old version 1 saves remain readable (no transaction/recurring sections).
@@ -126,9 +126,9 @@ int main(int argc, char *argv[]) {
         old.write(reinterpret_cast<const char*>(&version), sizeof(version));
         for (int i = 0; i < 3; i++) old.write(reinterpret_cast<const char*>(&empty), sizeof(empty));
     }
-    assert(loadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
     assert(walletList.size == 0 && transList.size == 0 && recurringList.size == 0);
-    assert(saveData(walletList, inSource, expCategory, transList, recurringList));
-    assert(loadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
+    assert(SaveData(walletList, inSource, expCategory, transList, recurringList));
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList) == LoadStatus::SUCCESS);
     std::cout << "Recurring logic and storage checks passed.\n";
 }

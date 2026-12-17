@@ -29,5 +29,9 @@ out/
 
 # Local test data
 data/*.dat
+data/*.tmp
 !data/.gitkeep
+data/Backups/*.bak
 
+# Compiled executable
+FinanceManager
