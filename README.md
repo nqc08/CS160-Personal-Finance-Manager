@@ -29,6 +29,7 @@ CS160-Personal-Finance-Manager/
 │   ├── RecurringTransaction.h  # RecurringTransaction struct and monthly scheduling API
 │   ├── Statistics.h            # PeriodSummary struct and time/wallet/annual statistics API
 │   ├── Storage.h               # LoadStatus enum and saveData/loadData prototypes
+│   ├── StringUtils.h           # Normalize name and check if ID and name are valid
 │   └── display.h               # Console screen clearing, separator, pause, and menu prototypes
 ├── src/
 │   ├── main.cpp                # Application entry point, startup load, recurring run, main menu loop
@@ -39,6 +40,7 @@ CS160-Personal-Finance-Manager/
 │   ├── Transaction.cpp         # Transaction input, calendar validation, balance update, history view
 │   ├── RecurringTransaction.cpp# Monthly recurrence validation, generation, and CLI
 │   ├── Statistics.cpp          # Time, wallet, annual overview, and income/expense breakdown reporting
+│   ├── StringUtils.cpp         # Normalize name and check if ID and name are valid
 │   └── Storage.cpp             # Versioned binary serialization (data/finance.dat)
 ├── tests/
 │   ├── recurring_tests.cpp     # Unit & persistence tests for dates, recurring rules, and storage
