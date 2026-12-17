@@ -32,8 +32,7 @@ void add_new_transaction(DynamicArray<Transaction> &transactions) {
         return;
     }
 
-    if (op == 0)
-        return;
+    if (op == 0) return;
 
     if (walletList.size == 0 || (op == 1 ? inSource.size == 0 : expCategory.size == 0)) {
         cout << "Create a wallet and an income source or expense category first.\n";
@@ -61,33 +60,47 @@ Transaction create_Income_Transaction() {
     int idx;
 
     cout << "\nAvailable Income Sources:\n";
-
-    for (int i = 0; i < inSource.size; i++)
+    for (int i = 0; i < inSource.size; i++) {
         cout << i + 1 << ". "
              << inSource[i].name
              << " (ID: " << inSource[i].id << ")\n";
+    }
 
     while(true) {
         cout << "Input the income source's Name: "; getline(cin, name);
+
         NormalizeName(name);
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+        
         idx = find_index_by_name(inSource, name);
         if(idx != -1) break;
+        
         cout << "This source has not existed yet, please choose another source!\n";
     }
     t.srcID = inSource[idx].id;
 
     cout << "\nAvailable Wallets:\n";
-
-    for (int i = 0; i < walletList.size; i++)
+    for (int i = 0; i < walletList.size; i++) {
         cout << i + 1 << ". "
              << walletList[i].name
              << " (ID: " << walletList[i].id << ")\n";
+    }
 
     while(true) {
         cout << "Input the wallet's Name: "; getline(cin, name);
+
         NormalizeName(name);
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         idx = find_index_by_name(walletList, name);
         if(idx != -1) break;
+        
         cout << "This wallet has not existed yet, please choose another wallet!\n";
     }
     t.walletID = walletList[idx].id;
@@ -122,33 +135,46 @@ Transaction create_Expense_Transaction() {
     int idx;
 
     cout << "\nAvailable Expense Categories:\n";
-
-    for (int i = 0; i < expCategory.size; i++)
+    for (int i = 0; i < expCategory.size; i++) {
         cout << i + 1 << ". "
              << expCategory[i].name
              << " (ID: " << expCategory[i].id << ")\n";
+    }
 
     while(true) {
         cout << "Input the expense category's Name: "; getline(cin, name);
+
         NormalizeName(name);
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         idx = find_index_by_name(expCategory, name);
         if(idx != -1) break;
+        
         cout << "This category has not existed yet, please choose another category!\n";
     }
     t.srcID = expCategory[idx].id;
 
     cout << "\nAvailable Wallets:\n";
-
-    for (int i = 0; i < walletList.size; i++)
+    for (int i = 0; i < walletList.size; i++) {
         cout << i + 1 << ". "
              << walletList[i].name
              << " (ID: " << walletList[i].id << ")\n";
-
+    }
     while(true) {
         cout << "Input the wallet's Name: "; getline(cin, name);
+        
         NormalizeName(name);
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         idx = find_index_by_name(walletList, name);
         if(idx != -1) break;
+        
         cout << "This wallet has not existed yet, please choose another wallet!\n";
     }
     t.walletID = walletList[idx].id;

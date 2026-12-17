@@ -33,7 +33,7 @@ void add_new_wallet(DynamicArray<Wallet> &walletList) {
     while(true) {
         cout << "Input a wallet's Name: "; getline(cin, w.name);
 
-        NormalizeName(w.name);
+        NormalizeName(w.name); 
         if (!IsValidName(w.name)) {
             cout << "Invalid name.\n";
             continue;
