@@ -87,7 +87,7 @@ viewed after a referenced wallet, source, or category is deleted.
 
 ## Storage integration
 
-`saveData()` and `loadData()` now accept transaction and recurring arrays in addition
+`SaveData()` and `LoadData()` now accept transaction and recurring arrays in addition
 to wallets, sources, and categories. Update other callers to pass all five arrays.
 
 The binary format is version 2. Old version 1 files still load, with empty

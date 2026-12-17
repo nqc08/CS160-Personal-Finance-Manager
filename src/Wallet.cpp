@@ -1,6 +1,7 @@
 #include "../include/Wallet.h"
 #include "../include/DynamicArray.h"
 #include "../include/display.h"
+#include "../include/StringUtils.h"
 
 #include<iostream>
 #include<string>
@@ -18,6 +19,12 @@ void add_new_wallet(DynamicArray<Wallet> &walletList) {
     cin.ignore();
     while(true) {
         cout << "Input wallet's ID: "; getline(cin, w.id);
+
+        if (!IsValidID(w.id)) {
+            cout << "Invalid ID.\n";
+            continue;
+        }
+
         if(find_index_by_ID(walletList, w.id) == -1) break;
 
         cout << "ID existed, please choose another ID!\n";
@@ -25,6 +32,13 @@ void add_new_wallet(DynamicArray<Wallet> &walletList) {
 
     while(true) {
         cout << "Input a wallet's Name: "; getline(cin, w.name);
+
+        NormalizeName(w.name);
+        if (!IsValidName(w.name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         if(find_index_by_name(walletList, w.name) == -1) break;
 
         cout << "Name existed, please choose another Name!\n";
@@ -61,8 +75,31 @@ void rename_wallet(DynamicArray<Wallet> &walletList) {
 
     string name;
     cin.ignore();
+
+    for(int i = 0; i < walletList.size; i++) {
+        const Wallet &w = walletList[i];
+        cout << i + 1 << ". "
+             << w.name << " (ID: "
+             << w.id << ") - Balance: "
+             << w.balance << '\n';
+    }
+
+    cout << "Input 0 to exit.\n";
+
     while(true) {
         cout << "Input a wallet's Name: "; getline(cin, name);
+
+        NormalizeName(name);
+        if (name == "0") {
+            cout << "Press ENTER to continue.\n";
+            return;
+        }
+
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         if(find_index_by_name(walletList, name) != -1) break;
 
         cout << "This wallet has not existed yet, please choose another wallet!\n";
@@ -72,6 +109,13 @@ void rename_wallet(DynamicArray<Wallet> &walletList) {
     string newName;
     while(true) {
         cout << "Input a new Name: "; getline(cin, newName);
+
+        NormalizeName(newName);
+        if (!IsValidName(newName)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         if(find_index_by_name(walletList, newName) == -1) break;
 
         cout << "This Name has existed already, please choose another Name!\n";
@@ -96,8 +140,32 @@ void delete_wallet(DynamicArray<Wallet> &walletList) {
 
     string name;
     cin.ignore();
+
+    for(int i = 0; i < walletList.size; i++) {
+        const Wallet &w = walletList[i];
+        cout << i + 1 << ". "
+             << w.name << " (ID: "
+             << w.id << ") - Balance: "
+             << w.balance << '\n';
+    }
+
     while(true) {
-        cout << "Input the wallet's Name that you want to delete: "; getline(cin, name);
+        cout << "Input 0 to exit.\n"
+             << "Input the wallet's Name that you want to delete: ";
+
+        getline(cin, name);
+        NormalizeName(name);
+
+        if (name == "0") {
+            cout << "Press ENTER to continue.\n";
+            return;
+        }
+
+        if (!IsValidName(name)) {
+            cout << "Invalid name.\n";
+            continue;
+        }
+
         if(find_index_by_name(walletList, name) != -1) break;
 
         cout << "There is no wallet with this name, please choose another wallet!\n";

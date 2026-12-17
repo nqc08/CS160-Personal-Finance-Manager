@@ -4,6 +4,7 @@
 #include "../include/Wallet.h"
 #include "../include/Income.h"
 #include "../include/Expense.h"
+#include "../include/StringUtils.h"
 
 #include<iostream>
 #include<string>
@@ -19,15 +20,20 @@ void add_new_transaction(DynamicArray<Transaction> &transactions) {
 
     cout << "1. Income Transaction\n";
     cout << "2. Expense Transaction\n";
+    cout << "0. Exit\n";
     cout << "Choose your option: ";
     int op;
-    if (!(cin >> op) || (op != 1 && op != 2)) {
+
+    if (!(cin >> op) || (op != 1 && op != 2 && op !=0)) {
         if (cin.eof()) return;
         cin.clear();
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
         cout << "Invalid option\n";
         return;
     }
+
+    if (op == 0)
+        return;
 
     if (walletList.size == 0 || (op == 1 ? inSource.size == 0 : expCategory.size == 0)) {
         cout << "Create a wallet and an income source or expense category first.\n";
@@ -53,24 +59,41 @@ Transaction create_Income_Transaction() {
     cin.ignore();
     string name;
     int idx;
+
+    cout << "\nAvailable Income Sources:\n";
+
+    for (int i = 0; i < inSource.size; i++)
+        cout << i + 1 << ". "
+             << inSource[i].name
+             << " (ID: " << inSource[i].id << ")\n";
+
     while(true) {
         cout << "Input the income source's Name: "; getline(cin, name);
+        NormalizeName(name);
         idx = find_index_by_name(inSource, name);
         if(idx != -1) break;
         cout << "This source has not existed yet, please choose another source!\n";
     }
     t.srcID = inSource[idx].id;
 
+    cout << "\nAvailable Wallets:\n";
+
+    for (int i = 0; i < walletList.size; i++)
+        cout << i + 1 << ". "
+             << walletList[i].name
+             << " (ID: " << walletList[i].id << ")\n";
+
     while(true) {
         cout << "Input the wallet's Name: "; getline(cin, name);
+        NormalizeName(name);
         idx = find_index_by_name(walletList, name);
         if(idx != -1) break;
-        cout << "This wallet has not existed yet, please choose another wallet!\n"; 
+        cout << "This wallet has not existed yet, please choose another wallet!\n";
     }
     t.walletID = walletList[idx].id;
 
     while(true) {
-        cout << "Input the amount of money: "; 
+        cout << "Input the amount of money: ";
         if(!(cin >> t.amount) || t.amount < 0) {
             if (cin.eof()) break;
             cin.clear();
@@ -97,25 +120,42 @@ Transaction create_Expense_Transaction() {
     cin.ignore();
     string name;
     int idx;
+
+    cout << "\nAvailable Expense Categories:\n";
+
+    for (int i = 0; i < expCategory.size; i++)
+        cout << i + 1 << ". "
+             << expCategory[i].name
+             << " (ID: " << expCategory[i].id << ")\n";
+
     while(true) {
         cout << "Input the expense category's Name: "; getline(cin, name);
+        NormalizeName(name);
         idx = find_index_by_name(expCategory, name);
         if(idx != -1) break;
         cout << "This category has not existed yet, please choose another category!\n";
     }
     t.srcID = expCategory[idx].id;
 
+    cout << "\nAvailable Wallets:\n";
+
+    for (int i = 0; i < walletList.size; i++)
+        cout << i + 1 << ". "
+             << walletList[i].name
+             << " (ID: " << walletList[i].id << ")\n";
+
     while(true) {
         cout << "Input the wallet's Name: "; getline(cin, name);
+        NormalizeName(name);
         idx = find_index_by_name(walletList, name);
         if(idx != -1) break;
-        cout << "This wallet has not existed yet, please choose another wallet!\n"; 
+        cout << "This wallet has not existed yet, please choose another wallet!\n";
     }
     t.walletID = walletList[idx].id;
 
     while(true) {
-        cout << "Input the amount of money: "; 
-        if(!(cin >> t.amount) || t.amount < 0) {
+        cout << "Input the amount of money: ";
+        if(!(cin >> t.amount) || t.amount <= 0) {
             if (cin.eof()) break;
             cin.clear();
             cin.ignore(numeric_limits<streamsize>::max(), '\n');
@@ -124,7 +164,7 @@ Transaction create_Expense_Transaction() {
         }
         break;
     }
-    
+
     cout << "Description: ";
     cin.ignore(); getline(cin, t.note);
 
@@ -146,7 +186,7 @@ void show_transaction_history(const DynamicArray<Transaction> &transList) {
         const Transaction &t = transList[i];
 
         cout << t.date.d << '/' << t.date.m << '/' << t.date.y << '\n';
-        
+
         if(t.isIncome) {
             int idx = find_index_by_ID(inSource, t.srcID);
             cout << "Income Source: " << (idx == -1 ? "[Deleted] " + t.srcID : inSource[idx].name) << '\n';
@@ -155,12 +195,12 @@ void show_transaction_history(const DynamicArray<Transaction> &transList) {
             int idx = find_index_by_ID(expCategory, t.srcID);
             cout << "Expense Category: " << (idx == -1 ? "[Deleted] " + t.srcID : expCategory[idx].name) << '\n';
         }
-        
+
         int idx = find_index_by_ID(walletList, t.walletID);
         cout << "Wallet: " << (idx == -1 ? "[Deleted] " + t.walletID : walletList[idx].name) << ' ';
         if(t.isIncome) cout << '+' << t.amount << '\n';
         else cout << '-' << t.amount << '\n';
-        
+
         cout << t.note << '\n';
 
         cout << '\n';

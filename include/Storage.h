@@ -6,6 +6,7 @@
 #include "Expense.h"
 #include "DynamicArray.h"
 #include "RecurringTransaction.h"
+#include "StringUtils.h"
 
 enum class LoadStatus {
     SUCCESS,
@@ -14,7 +15,18 @@ enum class LoadStatus {
     OPEN_ERROR
 };
 
-bool saveData(
+enum class ReturnType {
+    SUCCESS,
+    CANCELLED,
+    FAILED
+};
+
+enum class BackupType {
+    AUTO,
+    MANUAL
+};
+
+bool SaveData(
     const DynamicArray<Wallet>& wallets,
     const DynamicArray<IncomeSource>& sources,
     const DynamicArray<ExpenseCategory>& categories,
@@ -22,7 +34,19 @@ bool saveData(
     const DynamicArray<RecurringTransaction>& recurring
 );
 
-LoadStatus loadData(
+LoadStatus LoadData(
+    DynamicArray<Wallet>& wallets,
+    DynamicArray<IncomeSource>& sources,
+    DynamicArray<ExpenseCategory>& categories,
+    DynamicArray<Transaction>& transactions,
+    DynamicArray<RecurringTransaction>& recurring
+);
+
+bool CreateManualBackup();
+
+bool DisplayBackupList();
+
+ReturnType LoadBackupManual(
     DynamicArray<Wallet>& wallets,
     DynamicArray<IncomeSource>& sources,
     DynamicArray<ExpenseCategory>& categories,
