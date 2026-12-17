@@ -75,8 +75,8 @@ void rename_source(DynamicArray<IncomeSource> &inSource) {
 
     while(true) {
         cout << "Input a source's Name: "; getline(cin, name);
+        
         NormalizeName(name);
-
         if (name == "0") {
             cout << "Press ENTER to continue.\n";
             return;
@@ -135,13 +135,12 @@ void delete_source(DynamicArray<IncomeSource> &inSource) {
              << s.id << ")\n";
     }
 
+    cout << "Input 0 to exit.\n";
+
     while(true) {
-        cout << "Input 0 to exit.\n"
-             << "Input the source's Name that you want to delete: ";
-
-        getline(cin, name);
+        cout << "Input the source's Name that you want to delete: "; getline(cin, name);
+        
         NormalizeName(name);
-
         if (name == "0") {
             cout << "Press ENTER to continue.\n";
             return;

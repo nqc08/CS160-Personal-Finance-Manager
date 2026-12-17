@@ -149,13 +149,12 @@ void delete_wallet(DynamicArray<Wallet> &walletList) {
              << w.balance << '\n';
     }
 
+    cout << "Input 0 to exit.\n";
+
     while(true) {
-        cout << "Input 0 to exit.\n"
-             << "Input the wallet's Name that you want to delete: ";
+        cout << "Input the wallet's Name that you want to delete: "; getline(cin, name);
 
-        getline(cin, name);
         NormalizeName(name);
-
         if (name == "0") {
             cout << "Press ENTER to continue.\n";
             return;

@@ -135,13 +135,12 @@ void delete_category(DynamicArray<ExpenseCategory> &expCategory) {
              << s.id << ")\n";
     }
 
+    cout << "Input 0 to exit.\n";
+
     while(true) {
-        cout << "Input 0 to exit.\n"
-             << "Input the category's Name that you want to delete: ";
-
-        getline(cin, name);
+        cout << "Input the category's Name that you want to delete: "; getline(cin, name);
+        
         NormalizeName(name);
-
         if (name == "0") {
             cout << "Press ENTER to continue.\n";
             return;
