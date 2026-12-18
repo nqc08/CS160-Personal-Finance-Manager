@@ -21,12 +21,49 @@ RecurringTransaction make_record(const string &id, bool income) {
     return r;
 }
 
+void test_schedule_status() {
+    RecurringTransaction r = make_record("leap", false);
+    r.startDate = Date(29, 2, 2024);
+    r.hasEndDate = true;
+    r.endDate = Date(1, 3, 2024);
+
+    assert(recurring_status(r, Date()) == INVALID_SCHEDULE);
+    assert(recurring_status(r, Date(28, 2, 2024)) == NOT_STARTED);
+    assert(recurring_status(r, r.startDate) == DUE);
+    assert(recurring_status(r, r.endDate) == DUE);
+    assert(recurring_status(r, Date(2, 3, 2024)) == ENDED);
+
+    r.lastGeneratedMonth = 3;
+    r.lastGeneratedYear = 2024;
+    assert(recurring_status(r, r.startDate) == FUTURE_MARKER);
+    assert(recurring_status(r, r.endDate) == ALREADY_POSTED);
+
+    r = make_record("missing", false);
+    r.transaction.srcID = "deleted";
+    assert(recurring_status(r, r.startDate) == MISSING_SOURCE);
+    r.transaction.walletID = "deleted";
+    assert(recurring_status(r, r.startDate) == MISSING_WALLET);
+
+    r = make_record("one-day", true);
+    r.hasEndDate = true;
+    r.endDate = r.startDate;
+    assert(recurring_status(r, r.startDate) == DUE);
+    r.endDate.d--;
+    assert(recurring_status(r, r.startDate) == INVALID_SCHEDULE);
+
+    // Looking at a schedule must never post a payment.
+    assert(transList.size == 0);
+    assert(recurringList.size == 0);
+    assert(walletList[0].balance == 1000);
+}
+
 int main(int argc, char *argv[]) {
     Wallet w; w.id = "W1"; w.name = "Cash"; w.balance = 1000;
     walletList.push_back(w);
     IncomeSource s; s.id = "S1"; s.name = "Salary"; inSource.push_back(s);
     ExpenseCategory c; c.id = "C1"; c.name = "Food"; expCategory.push_back(c);
 
+    test_schedule_status();
     assert(is_valid_date(Date(29, 2, 2024)));
     assert(!is_valid_date(Date(29, 2, 2026)));
     assert(!is_valid_date(Date(31, 4, 2026)));
