@@ -8,6 +8,7 @@
 #include <ctime>
 #include <iostream>
 #include <limits>
+#include <sstream>
 using namespace std;
 
 DynamicArray<RecurringTransaction> recurringList;
@@ -151,71 +152,117 @@ static void show_schedules() {
     cout << separate;
 }
 
-void recurring_menu() {
-    clearScreen();
-    cout << separate;
-    cout << "RECURRING TRANSACTIONS\n1. Add monthly transaction\n2. View recurring transactions\n0. Back\nChoose: ";
-    int option;
-    if (!(cin >> option)) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid input.\n";
-        return;
+// Read a complete answer so leftover input cannot become a menu command.
+static bool read_number(const string &prompt, long long &value) {
+    cout << prompt;
+    string line;
+    if (!getline(cin, line)) return false;
+    istringstream input(line);
+    char extra;
+    if (!(input >> value) || input >> extra) {
+        cout << "Enter one whole number.\n";
+        return false;
     }
-    if (option == 0) return;
-    if (option == 2) {
-        show_schedules();
-        return;
+    return true;
+}
+
+static bool read_date(const string &prompt, Date &date) {
+    cout << prompt << " (dd mm yyyy): ";
+    string line;
+    if (!getline(cin, line)) return false;
+    istringstream input(line);
+    char extra;
+    if (!(input >> date.d >> date.m >> date.y) || input >> extra ||
+        !is_valid_date(date)) {
+        cout << "Enter a valid calendar date.\n";
+        return false;
     }
-    if (option != 1) { cout << "Invalid option.\n"; return; }
-    clearScreen();
-    cout << separate;
-    cout << "ADD MONTHLY TRANSACTION\n";
-    RecurringTransaction r;
-    int type, end;
-    string walletName, sourceName;
-    cout << "Recurring ID: ";
-    if (!(cin >> r.id)) return;
-    cout << "Type (1 = income, 2 = expense): ";
-    if (!(cin >> type) || (type != 1 && type != 2)) {
-        cin.clear(); cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid type.\n"; return;
-    }
-    r.transaction.isIncome = type == 1;
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    cout << "Wallet name: "; getline(cin, walletName);
-    cout << (type == 1 ? "Income source name: " : "Expense category name: "); getline(cin, sourceName);
-    int w = find_index_by_name(walletList, walletName);
-    int s = type == 1 ? find_index_by_name(inSource, sourceName) : find_index_by_name(expCategory, sourceName);
-    if (w == -1 || s == -1) { cout << "Wallet or source/category does not exist.\n"; return; }
-    r.transaction.walletID = walletList[w].id;
-    r.transaction.srcID = type == 1 ? inSource[s].id : expCategory[s].id;
-    cout << "Amount: ";
-    if (!(cin >> r.transaction.amount)) {
-        cin.clear(); cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid amount.\n"; return;
-    }
-    cin.ignore(numeric_limits<streamsize>::max(), '\n');
-    cout << "Description: "; getline(cin, r.transaction.note);
-    cout << "Start date (dd mm yyyy): ";
-    if (!(cin >> r.startDate.d >> r.startDate.m >> r.startDate.y)) {
-        cin.clear(); cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid date.\n"; return;
-    }
-    cout << "Has end date? (1 = yes, 0 = no): ";
-    if (!(cin >> end) || (end != 0 && end != 1)) {
-        cin.clear(); cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Invalid option.\n"; return;
+    return true;
+}
+
+static bool read_period(RecurringTransaction &r) {
+    if (!read_date("Start date", r.startDate)) return false;
+    long long end;
+    if (!read_number("Has end date? (1 = yes, 0 = no): ", end)) return false;
+    if (end != 0 && end != 1) {
+        cout << "Choose 1 or 0.\n";
+        return false;
     }
     r.hasEndDate = end == 1;
-    if (r.hasEndDate) {
-        cout << "End date (dd mm yyyy): ";
-        if (!(cin >> r.endDate.d >> r.endDate.m >> r.endDate.y)) {
-            cin.clear(); cin.ignore(numeric_limits<streamsize>::max(), '\n');
-            cout << "Invalid date.\n"; return;
-        }
+    r.endDate = Date();
+    if (!r.hasEndDate) return true;
+    if (!read_date("End date", r.endDate)) return false;
+    if (compare_dates(r.endDate, r.startDate) < 0) {
+        cout << "End date cannot be before the start date.\n";
+        return false;
     }
-    if (add_recurring_transaction(r)) cout << "Recurring transaction added.\n";
-    else cout << "Not added: check ID uniqueness, positive amount, and valid start/end dates.\n";
-    cout << separate;
+    return true;
+}
+
+static bool read_details(RecurringTransaction &r) {
+    long long type;
+    if (!read_number("Type (1 = income, 2 = expense): ", type)) return false;
+    if (type != 1 && type != 2) {
+        cout << "Invalid type.\n";
+        return false;
+    }
+    Transaction &t = r.transaction;
+    t.isIncome = type == 1;
+    string walletName, sourceName;
+    cout << "Wallet name: ";
+    if (!getline(cin, walletName)) return false;
+    cout << (t.isIncome ? "Income source name: " : "Expense category name: ");
+    if (!getline(cin, sourceName)) return false;
+    int wallet = find_index_by_name(walletList, walletName);
+    int source = t.isIncome ? find_index_by_name(inSource, sourceName)
+                            : find_index_by_name(expCategory, sourceName);
+    if (wallet == -1 || source == -1) {
+        cout << "Wallet or source/category missing.\n";
+        return false;
+    }
+    t.walletID = walletList[wallet].id;
+    t.srcID = t.isIncome ? inSource[source].id : expCategory[source].id;
+    if (!read_number("Amount: ", t.amount)) return false;
+    if (t.amount <= 0) {
+        cout << "Amount must be positive.\n";
+        return false;
+    }
+    cout << "Description: ";
+    if (!getline(cin, t.note)) return false;
+    return read_period(r);
+}
+
+static bool create_schedule() {
+    cout << "ADD MONTHLY TRANSACTION\nRecurring ID: ";
+    RecurringTransaction r;
+    if (!getline(cin, r.id)) return false;
+    if (!IsValidID(r.id)) {
+        cout << "Enter an ID without spaces.\n";
+        return false;
+    }
+    if (find_recurring_index(r.id) != -1) {
+        cout << "Recurring ID already exists.\n";
+        return false;
+    }
+    if (!read_details(r)) return false;
+    if (!add_recurring_transaction(r)) {
+        cout << "Could not add schedule.\n";
+        return false;
+    }
+    cout << "Recurring transaction added.\n";
+    return true;
+}
+
+bool recurring_menu() {
+    clearScreen();
+    cout << separate << "RECURRING TRANSACTIONS\n"
+         << "1. Add monthly transaction\n"
+         << "2. View recurring transactions\n"
+         << "0. Back\n";
+    long long option;
+    if (!read_number("Choose: ", option)) return false;
+    if (option == 1) return create_schedule();
+    if (option == 2) show_schedules();
+    else if (option != 0) cout << "Invalid option.\n";
+    return false;
 }

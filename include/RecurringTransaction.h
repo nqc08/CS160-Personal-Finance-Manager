@@ -37,6 +37,7 @@ enum RecurringStatus {
 
 RecurringStatus recurring_status(const RecurringTransaction &record, const Date &today);
 int process_recurring_transactions(const Date &today);
-void recurring_menu();
+// Returns true only when a schedule changed.
+bool recurring_menu();
 
 #endif

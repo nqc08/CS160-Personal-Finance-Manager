@@ -243,11 +243,13 @@ int main() {
         }
 
         if (op == 5) {
-            recurring_menu();
-            int added = process_recurring_transactions(current_date());
-            if (!saveCurrentData()) return 1;
-            if (added > 0) cout << "Created " << added << " recurring transaction(s).\n";
-            ENTER(1);
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            if (recurring_menu()) {
+                int added = process_recurring_transactions(current_date());
+                if (!saveCurrentData()) return 1;
+                if (added > 0) cout << "Created " << added << " recurring transaction(s).\n";
+            }
+            ENTER(0);
         }
 
         if (op == 6){
