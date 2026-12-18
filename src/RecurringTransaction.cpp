@@ -54,6 +54,19 @@ bool add_recurring_transaction(const RecurringTransaction &r) {
     return true;
 }
 
+bool update_recurring_transaction(const RecurringTransaction &replacement) {
+    int index = find_recurring_index(replacement.id);
+    if (index == -1 || !valid_configuration(replacement)) return false;
+
+    // Keep the saved cycle even if the amount, wallet or dates change.
+    RecurringTransaction &saved = recurringList[index];
+    saved.transaction = replacement.transaction;
+    saved.startDate = replacement.startDate;
+    saved.hasEndDate = replacement.hasEndDate;
+    saved.endDate = replacement.endDate;
+    return true;
+}
+
 RecurringStatus recurring_status(const RecurringTransaction &r, const Date &today) {
     if (!is_valid_date(today) || !valid_schedule(r)) return INVALID_SCHEDULE;
     if (compare_dates(today, r.startDate) < 0) return NOT_STARTED;
@@ -284,15 +297,53 @@ static bool create_schedule() {
     return true;
 }
 
+static int select_schedule() {
+    show_schedules();
+    if (recurringList.size == 0) return -1;
+    cout << "Recurring ID: ";
+    string id;
+    if (!getline(cin, id)) return -1;
+    int index = find_recurring_index(id);
+    if (index == -1) cout << "Recurring ID not found.\n";
+    return index;
+}
+
+static bool confirm_change(const string &action) {
+    long long answer;
+    if (read_number(action + " (1 = yes, 0 = cancel): ", answer) && answer == 1)
+        return true;
+    cout << "No changes made.\n";
+    return false;
+}
+
+static bool edit_schedule() {
+    int index = select_schedule();
+    if (index == -1) return false;
+
+    RecurringTransaction edited = recurringList[index];
+    cout << "Enter new details for " << edited.id << ". Past payments stay unchanged.\n";
+    if (!read_details(edited)) return false;
+    show_schedule(edited, current_date());
+    if (!confirm_change("Save changes?")) return false;
+    if (!update_recurring_transaction(edited)) {
+        cout << "Could not update schedule.\n";
+        return false;
+    }
+    cout << "Schedule updated.\n";
+    return true;
+}
+
 bool recurring_menu() {
     clearScreen();
     cout << separate << "RECURRING TRANSACTIONS\n"
          << "1. Add monthly transaction\n"
          << "2. View recurring transactions\n"
+         << "3. Edit a schedule\n"
          << "0. Back\n";
     long long option;
     if (!read_number("Choose: ", option)) return false;
     if (option == 1) return create_schedule();
+    if (option == 3) return edit_schedule();
     if (option == 2) show_schedules();
     else if (option != 0) cout << "Invalid option.\n";
     return false;

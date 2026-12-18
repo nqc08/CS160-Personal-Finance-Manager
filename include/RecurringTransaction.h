@@ -23,6 +23,8 @@ extern DynamicArray<RecurringTransaction> recurringList;
 Date current_date();
 int find_recurring_index(const string &id);
 bool add_recurring_transaction(const RecurringTransaction &record);
+bool update_recurring_transaction(const RecurringTransaction &replacement);
+
 enum RecurringStatus {
     INVALID_SCHEDULE,
     NOT_STARTED,
