@@ -96,7 +96,61 @@ int process_recurring_transactions(const Date &today) {
     return generated;
 }
 
-// Each action returns to the dashboard. No extra edit/delete features are required.
+static string status_text(RecurringStatus status) {
+    switch (status) {
+        case NOT_STARTED: return "Not started";
+        case ENDED: return "Ended";
+        case FUTURE_MARKER: return "Check system date";
+        case ALREADY_POSTED: return "Posted this month";
+        case MISSING_WALLET: return "Wallet missing";
+        case MISSING_SOURCE: return "Source or category missing";
+        case BALANCE_LIMIT: return "Amount exceeds balance limits";
+        case DUE: return "Due now";
+        default: return "Invalid date or schedule";
+    }
+}
+
+static void print_date(const Date &date) {
+    cout << date.d << '/' << date.m << '/' << date.y;
+}
+
+static void show_schedule(const RecurringTransaction &r, const Date &today) {
+    const Transaction &t = r.transaction;
+    int wallet = find_index_by_ID(walletList, t.walletID);
+    int source = source_index(t);
+    string walletName = "[Deleted] " + t.walletID;
+    string sourceName = "[Deleted] " + t.srcID;
+    if (wallet != -1) walletName = walletList[wallet].name;
+    if (source != -1)
+        sourceName = t.isIncome ? inSource[source].name : expCategory[source].name;
+
+    cout << r.id << " | " << (t.isIncome ? "Income" : "Expense")
+         << " | " << t.amount << " | " << walletName << " | " << sourceName
+         << " | " << t.note << '\n';
+    cout << "Start: ";
+    print_date(r.startDate);
+    if (r.hasEndDate) {
+        cout << " | End: ";
+        print_date(r.endDate);
+    } else {
+        cout << " | No end date";
+    }
+    cout << " | Last generated: ";
+    if (r.lastGeneratedMonth == 0) cout << "Never";
+    else cout << r.lastGeneratedMonth << '/' << r.lastGeneratedYear;
+    cout << " | Status: " << status_text(recurring_status(r, today)) << "\n\n";
+}
+
+static void show_schedules() {
+    clearScreen();
+    cout << separate << "MONTHLY TRANSACTIONS\n";
+    if (recurringList.size == 0) cout << "No recurring transactions.\n";
+    Date today = current_date();
+    for (int i = 0; i < recurringList.size; i++)
+        show_schedule(recurringList[i], today);
+    cout << separate;
+}
+
 void recurring_menu() {
     clearScreen();
     cout << separate;
@@ -110,31 +164,7 @@ void recurring_menu() {
     }
     if (option == 0) return;
     if (option == 2) {
-        clearScreen();
-        cout << separate;
-        cout << "DISPLAY ALL RECURRING TRANSACTIONS\n";
-        if (recurringList.size == 0) {
-            cout << "No recurring transactions.\n";
-            cout << separate;
-            return;
-        }
-        for (int i = 0; i < recurringList.size; i++) {
-            const RecurringTransaction &r = recurringList[i];
-            const Transaction &t = r.transaction;
-            int w = find_index_by_ID(walletList, t.walletID);
-            int s = t.isIncome ? find_index_by_ID(inSource, t.srcID) : find_index_by_ID(expCategory, t.srcID);
-            string source = "[Deleted] " + t.srcID;
-            if (s != -1) source = t.isIncome ? inSource[s].name : expCategory[s].name;
-            cout << r.id << " | " << (t.isIncome ? "Income" : "Expense") << " | " << t.amount
-                 << " | " << (w == -1 ? "[Deleted] " + t.walletID : walletList[w].name)
-                 << " | " << source << " | " << t.note << '\n';
-            cout << "Start: " << r.startDate.d << '/' << r.startDate.m << '/' << r.startDate.y;
-            if (r.hasEndDate) cout << " | End: " << r.endDate.d << '/' << r.endDate.m << '/' << r.endDate.y;
-            else cout << " | No end date";
-            cout << " | Last generated: " << r.lastGeneratedMonth << '/' << r.lastGeneratedYear << '\n';
-            cout << '\n';
-        }
-        cout << separate;
+        show_schedules();
         return;
     }
     if (option != 1) { cout << "Invalid option.\n"; return; }
