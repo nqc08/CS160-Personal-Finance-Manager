@@ -109,6 +109,68 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     assert 'Status: Ended' in output
     check_original_payment()
 
+    # Reject malformed answers without accepting a valid numeric prefix.
+    def rejected(answers, reason):
+        result = recurring(answers)
+        assert reason in result, (answers, result[-800:])
+        assert 'Recurring transaction added.' not in result
+        assert 'Schedule updated.' not in result
+        assert 'Schedule removed.' not in result
+        assert 'Created 1 recurring' not in result
+        assert 'Total Balance: 1125' in result
+
+    rejected('9', 'Invalid option.')
+    rejected('1extra', 'Enter one whole number.')
+    rejected('1\n', 'Enter an ID without spaces.')
+    rejected('1\nTwo words', 'Enter an ID without spaces.')
+    rejected('1\nR2', 'Recurring ID already exists.')
+    rejected('3\nunknown', 'Recurring ID not found.')
+    rejected('4\nunknown', 'Recurring ID not found.')
+    rejected('4\nR2\n2', 'No changes made.')
+    rejected('1\nR3\n3', 'Invalid type.')
+    rejected('1\nR3\n1\nBank', 'Wallet not found.')
+    rejected('1\nR3\n1\nCash\nBonus', 'Income source not found.')
+    rejected('1\nR3\n2\nCash\nTravel', 'Expense category not found.')
+
+    amount_prompt = '1\nR3\n1\nCash\nSalary\n'
+    for amount in ['0', '-1']:
+        rejected(amount_prompt + amount, 'Amount must be positive.')
+    for amount in ['2.50', '10abc', '1 2', '9223372036854775808']:
+        rejected(amount_prompt + amount, 'Enter one whole number.')
+
+    start_prompt = amount_prompt + '20\nTest\n'
+    for date in ['31 4 2024', '29 2 2025', '1 1', '1 1 2024 extra']:
+        rejected(start_prompt + date, 'Enter a valid calendar date.')
+    end_prompt = start_prompt + '29 2 2024\n'
+    rejected(end_prompt + '2', 'Choose 1 or 0.')
+    rejected(end_prompt + '1\n28 2 2024', 'End date cannot be before')
+    rejected(end_prompt + '1\n31 6 2024', 'Enter a valid calendar date.')
+    rejected('3\nR2\n2\nCash\nFood\n-1', 'Amount must be positive.')
+
+    # EOF during an edit must discard the unfinished replacement.
+    run_cli('5\n3\nR2\n2\nCash\nFood\n50\n')
+    output = view_schedules()
+    assert 'R2 | Expense | 35 | Cash | Food | Old lunch' in output
+    assert 'R3 |' not in output
+    check_original_payment()
+
+    # A blocked income remains saved but has no monthly marker.
+    output = recurring(amount_prompt + '9223372036854775807\nLarge\n1 1 2000\n0')
+    assert 'Skipped R3: Amount exceeds balance limits.' in output
+    output = run_cli('\n5\n2\n\n0\n')
+    assert 'Skipped R3: Amount exceeds balance limits.' in output
+    assert 'Last generated: Never | Status: Amount exceeds balance limits' in output
+    assert 'Total Balance: 1125' in output
+    assert 'Created 1 recurring' not in output
+
+    # Repair the amount and verify the pending entry posts exactly once.
+    output = run_cli('\n5\n3\nR3\n1\nCash\nSalary\n5\nFixed\n1 1 2000\n0\n1\n\n0\n')
+    assert 'Schedule updated.' in output
+    assert 'Created 1 recurring transaction(s).' in output
+    output = run_cli('4\n2\n\n0\n')
+    assert output.count('Fixed') == 1
+    assert 'Total Balance: 1130' in output
+
     startup = folder / 'startup'
     (startup / 'data').mkdir(parents=True)
     subprocess.run([str(tests), '--seed-startup'], cwd=startup, check=True)
