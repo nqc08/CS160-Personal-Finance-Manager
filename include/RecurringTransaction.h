@@ -21,6 +21,7 @@ struct RecurringTransaction {
 extern DynamicArray<RecurringTransaction> recurringList;
 
 Date current_date();
+int find_recurring_index(const string &id);
 bool add_recurring_transaction(const RecurringTransaction &record);
 int process_recurring_transactions(const Date &today);
 void recurring_menu();

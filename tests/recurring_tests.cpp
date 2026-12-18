@@ -46,6 +46,13 @@ int main(int argc, char *argv[]) {
     assert(add_recurring_transaction(income));
     assert(!add_recurring_transaction(income)); // Duplicate ID.
     RecurringTransaction invalid = make_record("bad", true);
+    assert(find_recurring_index("R1") == 0);
+    assert(find_recurring_index("R2") == -1);
+    assert(!add_recurring_transaction(make_record("", true)));
+    assert(!add_recurring_transaction(make_record("two words", true)));
+    assert(!add_recurring_transaction(make_record("R\t2", false)));
+    assert(recurringList.size == 1);
+
     invalid.transaction.amount = 0;
     assert(!add_recurring_transaction(invalid));
     invalid.transaction.amount = -1;

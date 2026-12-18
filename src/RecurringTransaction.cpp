@@ -4,6 +4,7 @@
 #include "../include/Expense.h"
 #include "../include/display.h"
 
+#include "../include/StringUtils.h"
 #include <ctime>
 #include <iostream>
 #include <limits>
@@ -17,12 +18,17 @@ Date current_date() {
     return Date(local->tm_mday, local->tm_mon + 1, local->tm_year + 1900);
 }
 
-bool add_recurring_transaction(const RecurringTransaction &r) {
-    if (r.id.empty() || r.transaction.amount <= 0 || !is_valid_date(r.startDate)) return false;
-    if (r.hasEndDate && (!is_valid_date(r.endDate) || compare_dates(r.endDate, r.startDate) < 0)) return false;
+int find_recurring_index(const string &id) {
     for (int i = 0; i < recurringList.size; i++) {
-        if (recurringList[i].id == r.id) return false;
+        if (recurringList[i].id == id) return i;
     }
+    return -1;
+}
+
+bool add_recurring_transaction(const RecurringTransaction &r) {
+    if (!IsValidID(r.id) || r.transaction.amount <= 0 || !is_valid_date(r.startDate)) return false;
+    if (r.hasEndDate && (!is_valid_date(r.endDate) || compare_dates(r.endDate, r.startDate) < 0)) return false;
+    if (find_recurring_index(r.id) != -1) return false;
     if (find_index_by_ID(walletList, r.transaction.walletID) == -1) return false;
     int source = r.transaction.isIncome ? find_index_by_ID(inSource, r.transaction.srcID)
                                         : find_index_by_ID(expCategory, r.transaction.srcID);
