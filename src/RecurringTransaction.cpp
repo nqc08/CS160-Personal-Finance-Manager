@@ -15,6 +15,7 @@ DynamicArray<RecurringTransaction> recurringList;
 Date current_date() {
     time_t now = time(0);
     tm *local = localtime(&now);
+    if (local == nullptr) return Date();
     return Date(local->tm_mday, local->tm_mon + 1, local->tm_year + 1900);
 }
 
@@ -25,14 +26,26 @@ int find_recurring_index(const string &id) {
     return -1;
 }
 
+static bool valid_schedule(const RecurringTransaction &r) {
+    if (!IsValidID(r.id) || r.transaction.amount <= 0) return false;
+    if (!is_valid_date(r.startDate)) return false;
+    if (!r.hasEndDate) return true;
+    return is_valid_date(r.endDate) && compare_dates(r.startDate, r.endDate) <= 0;
+}
+
+static int source_index(const Transaction &t) {
+    if (t.isIncome) return find_index_by_ID(inSource, t.srcID);
+    return find_index_by_ID(expCategory, t.srcID);
+}
+
+static bool valid_configuration(const RecurringTransaction &r) {
+    return valid_schedule(r) &&
+           find_index_by_ID(walletList, r.transaction.walletID) != -1 &&
+           source_index(r.transaction) != -1;
+}
+
 bool add_recurring_transaction(const RecurringTransaction &r) {
-    if (!IsValidID(r.id) || r.transaction.amount <= 0 || !is_valid_date(r.startDate)) return false;
-    if (r.hasEndDate && (!is_valid_date(r.endDate) || compare_dates(r.endDate, r.startDate) < 0)) return false;
-    if (find_recurring_index(r.id) != -1) return false;
-    if (find_index_by_ID(walletList, r.transaction.walletID) == -1) return false;
-    int source = r.transaction.isIncome ? find_index_by_ID(inSource, r.transaction.srcID)
-                                        : find_index_by_ID(expCategory, r.transaction.srcID);
-    if (source == -1) return false;
+    if (!valid_configuration(r) || find_recurring_index(r.id) != -1) return false;
     RecurringTransaction copy = r;
     copy.lastGeneratedMonth = 0;
     copy.lastGeneratedYear = 0;
@@ -40,15 +53,30 @@ bool add_recurring_transaction(const RecurringTransaction &r) {
     return true;
 }
 
+RecurringStatus recurring_status(const RecurringTransaction &r, const Date &today) {
+    if (!is_valid_date(today) || !valid_schedule(r)) return INVALID_SCHEDULE;
+    if (compare_dates(today, r.startDate) < 0) return NOT_STARTED;
+    if (r.hasEndDate && compare_dates(today, r.endDate) > 0) return ENDED;
+
+    // A clock change must never move the saved cycle backwards.
+    if (r.lastGeneratedYear > today.y ||
+        (r.lastGeneratedYear == today.y && r.lastGeneratedMonth > today.m))
+        return FUTURE_MARKER;
+    if (r.lastGeneratedYear == today.y && r.lastGeneratedMonth == today.m)
+        return ALREADY_POSTED;
+
+    if (find_index_by_ID(walletList, r.transaction.walletID) == -1)
+        return MISSING_WALLET;
+    if (source_index(r.transaction) == -1) return MISSING_SOURCE;
+    return DUE;
+}
+
 int process_recurring_transactions(const Date &today) {
     if (!is_valid_date(today)) return 0;
     int generated = 0;
     for (int i = 0; i < recurringList.size; i++) {
         RecurringTransaction &r = recurringList[i];
-        if (compare_dates(today, r.startDate) < 0) continue;
-        if (r.hasEndDate && compare_dates(today, r.endDate) > 0) continue;
-        if (r.lastGeneratedYear > today.y ||
-            (r.lastGeneratedYear == today.y && r.lastGeneratedMonth >= today.m)) continue;
+        if (recurring_status(r, today) != DUE) continue;
         Transaction t = r.transaction;
         t.date = today;
         // Missing wallets or sources/categories are skipped without marking the month.
