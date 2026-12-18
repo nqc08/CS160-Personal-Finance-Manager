@@ -65,9 +65,16 @@ RecurringStatus recurring_status(const RecurringTransaction &r, const Date &toda
     if (r.lastGeneratedYear == today.y && r.lastGeneratedMonth == today.m)
         return ALREADY_POSTED;
 
-    if (find_index_by_ID(walletList, r.transaction.walletID) == -1)
-        return MISSING_WALLET;
+    const Transaction &t = r.transaction;
+    int wallet = find_index_by_ID(walletList, t.walletID);
+    if (wallet == -1) return MISSING_WALLET;
     if (source_index(r.transaction) == -1) return MISSING_SOURCE;
+    // Check the limits before record_transaction changes the balance.
+    long long balance = walletList[wallet].balance;
+    if (t.isIncome && balance > numeric_limits<long long>::max() - t.amount)
+        return BALANCE_LIMIT;
+    if (!t.isIncome && balance < numeric_limits<long long>::min() + t.amount)
+        return BALANCE_LIMIT;
     return DUE;
 }
 

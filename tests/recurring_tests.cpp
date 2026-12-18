@@ -6,6 +6,7 @@
 #include <fstream>
 #include <cstdint>
 #include <cassert>
+#include <limits>
 #include <iostream>
 
 RecurringTransaction make_record(const string &id, bool income) {
@@ -70,6 +71,23 @@ int main(int argc, char *argv[]) {
     invalid = make_record("bad", true);
     invalid.transaction.srcID = "missing";
     assert(!add_recurring_transaction(invalid));
+
+    // An unsafe posting must remain eligible for a later attempt.
+    Date firstDay(15, 11, 2026);
+    walletList[0].balance = numeric_limits<long long>::max() - 99;
+    assert(recurring_status(income, firstDay) == BALANCE_LIMIT);
+    assert(process_recurring_transactions(firstDay) == 0);
+    assert(recurringList[0].lastGeneratedMonth == 0);
+    assert(transList.size == 0);
+    walletList[0].balance--;
+    assert(recurring_status(income, firstDay) == DUE);
+
+    RecurringTransaction debit = make_record("limit", false);
+    walletList[0].balance = numeric_limits<long long>::min() + 99;
+    assert(recurring_status(debit, firstDay) == BALANCE_LIMIT);
+    walletList[0].balance++;
+    assert(recurring_status(debit, firstDay) == DUE);
+    walletList[0].balance = 1000;
 
     assert(process_recurring_transactions(Date(14, 11, 2026)) == 0);
     assert(process_recurring_transactions(Date(15, 11, 2026)) == 1);

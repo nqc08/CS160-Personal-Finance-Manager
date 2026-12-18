@@ -31,6 +31,7 @@ enum RecurringStatus {
     ALREADY_POSTED,
     MISSING_WALLET,
     MISSING_SOURCE,
+    BALANCE_LIMIT,
     DUE
 };
 
