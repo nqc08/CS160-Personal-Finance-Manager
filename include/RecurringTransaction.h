@@ -41,7 +41,9 @@ enum RecurringStatus {
 
 RecurringStatus recurring_status(const RecurringTransaction &record, const Date &today);
 int process_recurring_transactions(const Date &today);
+int report_blocked_schedules(const Date &today);
 // Returns true only when a schedule changed.
-bool recurring_menu();
+// posted reports whether this action also recorded a payment.
+bool recurring_menu(bool &posted);
 
 #endif

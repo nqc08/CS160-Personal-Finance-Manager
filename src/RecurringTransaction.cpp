@@ -105,20 +105,20 @@ RecurringStatus recurring_status(const RecurringTransaction &r, const Date &toda
     return DUE;
 }
 
+static bool post_if_due(RecurringTransaction &r, const Date &today) {
+    if (recurring_status(r, today) != DUE) return false;
+    Transaction payment = r.transaction;
+    payment.date = today;
+    if (!record_transaction(payment, transList)) return false;
+    r.lastGeneratedMonth = today.m;
+    r.lastGeneratedYear = today.y;
+    return true;
+}
+
 int process_recurring_transactions(const Date &today) {
-    if (!is_valid_date(today)) return 0;
     int generated = 0;
     for (int i = 0; i < recurringList.size; i++) {
-        RecurringTransaction &r = recurringList[i];
-        if (recurring_status(r, today) != DUE) continue;
-        Transaction t = r.transaction;
-        t.date = today;
-        // Missing wallets or sources/categories are skipped without marking the month.
-        if (record_transaction(t, transList)) {
-            r.lastGeneratedMonth = today.m;
-            r.lastGeneratedYear = today.y;
-            generated++;
-        }
+        if (post_if_due(recurringList[i], today)) generated++;
     }
     return generated;
 }
@@ -135,6 +135,36 @@ static string status_text(RecurringStatus status) {
         case DUE: return "Due now";
         default: return "Invalid date or schedule";
     }
+}
+
+static bool needs_attention(RecurringStatus status) {
+    return status == MISSING_WALLET || status == MISSING_SOURCE ||
+           status == FUTURE_MARKER || status == BALANCE_LIMIT ||
+           status == INVALID_SCHEDULE;
+}
+
+static void explain_block(const RecurringTransaction &r, RecurringStatus status) {
+    cout << "Skipped " << r.id << ": " << status_text(status) << ". ";
+    if (status == MISSING_WALLET || status == MISSING_SOURCE)
+        cout << "Edit the schedule to select an existing account or category.";
+    else if (status == BALANCE_LIMIT)
+        cout << "Check the amount and wallet balance.";
+    else
+        cout << "Check the computer date and schedule dates.";
+    cout << '\n';
+}
+
+int report_blocked_schedules(const Date &today) {
+    int blocked = 0;
+    for (int i = 0; i < recurringList.size; i++) {
+        const RecurringTransaction &r = recurringList[i];
+        RecurringStatus status = recurring_status(r, today);
+        if (needs_attention(status)) {
+            explain_block(r, status);
+            blocked++;
+        }
+    }
+    return blocked;
 }
 
 static void print_date(const Date &date) {
@@ -289,7 +319,14 @@ static bool read_details(RecurringTransaction &r) {
     return read_period(r);
 }
 
-static bool create_schedule() {
+static bool post_configured_schedule(RecurringTransaction &r) {
+    Date today = current_date();
+    RecurringStatus status = recurring_status(r, today);
+    if (needs_attention(status)) explain_block(r, status);
+    return post_if_due(r, today);
+}
+
+static bool create_schedule(bool &posted) {
     cout << "ADD MONTHLY TRANSACTION\nRecurring ID: ";
     RecurringTransaction r;
     if (!getline(cin, r.id)) return false;
@@ -306,6 +343,7 @@ static bool create_schedule() {
         cout << "Could not add schedule.\n";
         return false;
     }
+    posted = post_configured_schedule(recurringList[recurringList.size - 1]);
     cout << "Recurring transaction added.\n";
     return true;
 }
@@ -329,7 +367,7 @@ static bool confirm_change(const string &action) {
     return false;
 }
 
-static bool edit_schedule() {
+static bool edit_schedule(bool &posted) {
     int index = select_schedule();
     if (index == -1) return false;
 
@@ -342,6 +380,7 @@ static bool edit_schedule() {
         cout << "Could not update schedule.\n";
         return false;
     }
+    posted = post_configured_schedule(recurringList[index]);
     cout << "Schedule updated.\n";
     return true;
 }
@@ -358,7 +397,8 @@ static bool delete_schedule() {
     return true;
 }
 
-bool recurring_menu() {
+bool recurring_menu(bool &posted) {
+    posted = false;
     clearScreen();
     cout << separate << "RECURRING TRANSACTIONS\n"
          << "1. Add monthly transaction\n"
@@ -368,8 +408,8 @@ bool recurring_menu() {
          << "0. Back\n";
     long long option;
     if (!read_number("Choose: ", option)) return false;
-    if (option == 1) return create_schedule();
-    if (option == 3) return edit_schedule();
+    if (option == 1) return create_schedule(posted);
+    if (option == 3) return edit_schedule(posted);
     if (option == 4) return delete_schedule();
     if (option == 2) show_schedules();
     else if (option != 0) cout << "Invalid option.\n";
