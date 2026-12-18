@@ -7,10 +7,12 @@ public:
     T *data;
     int size, cap;
 
-    DynamicArray(int initCap = 1) : size(0), cap(initCap) { data = new T[cap]; }
+    DynamicArray(int initCap = 1) : size(0), cap(initCap > 0 ? initCap : 1) {data = new T[cap];}
     ~DynamicArray() { delete[] data; }
 
     void resize(int newCap) {
+        if (newCap < 1) newCap = 1;
+        if (newCap < size) newCap = size;
         T *newData = new T[newCap];
         for(int i = 0; i < size; i++) {
             newData[i] = data[i];
@@ -26,8 +28,9 @@ public:
     }
 
     void pop_back() {
+        if (size == 0) return;
         size--;
-        if(size <= cap / 4) resize(cap / 2);
+        if(cap > 1 && size <= cap / 4) resize(cap / 2);
     }
 
     void remove(int idx) {
@@ -36,7 +39,7 @@ public:
             data[i] = data[i + 1];
         }
         size--;
-        if(size <= cap / 4) resize(cap / 2);
+        if(cap > 1 && size <= cap / 4) resize(cap / 2);
     }
 
     T& operator[] (int idx) { return data[idx]; }
