@@ -57,6 +57,58 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     assert output.count('Normal income') == 1
     assert output.count('Monthly pay') == 1
     assert 'Total Balance: 1125' in output
+    # Edit a posted salary without rewriting this month's transaction.
+    def recurring(answers):
+        return run_cli('5\n' + answers + '\n\n0\n')
+
+    def view_schedules():
+        return recurring('2')
+
+    def check_original_payment():
+        history = run_cli('4\n2\n\n0\n')
+        assert history.count('Monthly pay') == 1
+        assert history.count('Normal income') == 1
+        assert 'New salary' not in history
+        assert 'Total Balance: 1125' in history
+
+    assert 'Posted this month' in view_schedules()
+    edit = ('3\nR1\n1\n  Cash  \n Salary \n250\nNew salary\n'
+            '1 1 2020\n0\n')
+    output = recurring(edit + '0')
+    assert 'No changes made.' in output
+    assert 'Monthly pay' in view_schedules()
+    check_original_payment()
+
+    output = recurring(edit + '1')
+    assert 'Schedule updated.' in output
+    assert 'Created 1 recurring' not in output
+    output = view_schedules()
+    assert 'R1 | Income | 250 | Cash | Salary | New salary' in output
+    assert 'Posted this month' in output
+    check_original_payment()
+
+    # Both cancellation and confirmation survive leaving the menu.
+    output = recurring('4\nR1\n0')
+    assert 'No changes made.' in output
+    assert 'New salary' in view_schedules()
+    output = recurring('4\nR1\n1')
+    assert 'Schedule removed.' in output
+    assert 'No recurring transactions.' in view_schedules()
+    check_original_payment()
+
+    # Add an expense after removing the final entry. It ends in the past.
+    output = run_cli('3\n1\nC1\nFood\n\n0\n')
+    output = recurring('1\nR2\n2\nCash\nFood\n35\nOld lunch\n'
+                       '1 1 2000\n1\n31 12 2000')
+    assert 'Recurring transaction added.' in output
+    assert 'Created 1 recurring' not in output
+    output = view_schedules()
+    assert 'R2 | Expense | 35 | Cash | Food | Old lunch' in output
+    assert 'End: 31/12/2000' in output
+    assert 'Last generated: Never' in output
+    assert 'Status: Ended' in output
+    check_original_payment()
+
     startup = folder / 'startup'
     (startup / 'data').mkdir(parents=True)
     subprocess.run([str(tests), '--seed-startup'], cwd=startup, check=True)
