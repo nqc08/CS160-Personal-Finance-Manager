@@ -25,6 +25,8 @@ int find_recurring_index(const string &id);
 bool add_recurring_transaction(const RecurringTransaction &record);
 bool update_recurring_transaction(const RecurringTransaction &replacement);
 
+bool remove_recurring_transaction(const string &id);
+
 enum RecurringStatus {
     INVALID_SCHEDULE,
     NOT_STARTED,

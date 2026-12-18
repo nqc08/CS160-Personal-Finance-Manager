@@ -67,6 +67,19 @@ bool update_recurring_transaction(const RecurringTransaction &replacement) {
     return true;
 }
 
+bool remove_recurring_transaction(const string &id) {
+    int index = find_recurring_index(id);
+    if (index == -1) return false;
+    if (recurringList.size == 1) {
+        // remove() can shrink a one-slot DynamicArray to zero capacity.
+        DynamicArray<RecurringTransaction> empty;
+        recurringList.swap(empty);
+    } else {
+        recurringList.remove(index);
+    }
+    return true;
+}
+
 RecurringStatus recurring_status(const RecurringTransaction &r, const Date &today) {
     if (!is_valid_date(today) || !valid_schedule(r)) return INVALID_SCHEDULE;
     if (compare_dates(today, r.startDate) < 0) return NOT_STARTED;
@@ -333,17 +346,31 @@ static bool edit_schedule() {
     return true;
 }
 
+static bool delete_schedule() {
+    int index = select_schedule();
+    if (index == -1) return false;
+    const RecurringTransaction &r = recurringList[index];
+    show_schedule(r, current_date());
+    cout << "Past transactions and balances will stay unchanged.\n";
+    if (!confirm_change("Remove this schedule?")) return false;
+    if (!remove_recurring_transaction(r.id)) return false;
+    cout << "Schedule removed.\n";
+    return true;
+}
+
 bool recurring_menu() {
     clearScreen();
     cout << separate << "RECURRING TRANSACTIONS\n"
          << "1. Add monthly transaction\n"
          << "2. View recurring transactions\n"
          << "3. Edit a schedule\n"
+         << "4. Remove a schedule\n"
          << "0. Back\n";
     long long option;
     if (!read_number("Choose: ", option)) return false;
     if (option == 1) return create_schedule();
     if (option == 3) return edit_schedule();
+    if (option == 4) return delete_schedule();
     if (option == 2) show_schedules();
     else if (option != 0) cout << "Invalid option.\n";
     return false;
