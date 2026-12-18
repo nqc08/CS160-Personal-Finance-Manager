@@ -57,6 +57,64 @@ void test_schedule_status() {
     assert(walletList[0].balance == 1000);
 }
 
+void test_schedule_changes() {
+    Date today(15, 11, 2026);
+    RecurringTransaction original = make_record("pay", true);
+    assert(!update_recurring_transaction(original));
+    assert(!remove_recurring_transaction("missing"));
+    assert(add_recurring_transaction(original));
+    assert(process_recurring_transactions(today) == 1);
+
+    RecurringTransaction edit = make_record("pay", false);
+    edit.transaction.amount = 60;
+    edit.transaction.note = "Lunch";
+    edit.lastGeneratedYear = 2099;
+    edit.lastGeneratedMonth = 12;
+    assert(update_recurring_transaction(edit));
+    assert(recurringList[0].lastGeneratedMonth == 11);
+    assert(recurringList[0].lastGeneratedYear == 2026);
+    assert(process_recurring_transactions(today) == 0);
+    assert(transList.size == 1);
+    assert(transList[0].isIncome);
+    assert(transList[0].amount == 100);
+    assert(walletList[0].balance == 1100);
+
+    // A failed edit leaves the valid expense in place.
+    edit.transaction.amount = 0;
+    assert(!update_recurring_transaction(edit));
+    edit.transaction.amount = 500;
+    edit.transaction.walletID = "invalid";
+    assert(!update_recurring_transaction(edit));
+    assert(recurringList[0].transaction.amount == 60);
+    assert(recurringList[0].transaction.walletID == "W1");
+
+    assert(SaveData(walletList, inSource, expCategory, transList, recurringList));
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList)
+           == LoadStatus::SUCCESS);
+    assert(process_recurring_transactions(today) == 0);
+    assert(process_recurring_transactions(Date(1, 12, 2026)) == 1);
+    assert(transList.size == 2);
+    assert(!transList[1].isIncome);
+    assert(transList[1].note == "Lunch");
+    assert(walletList[0].balance == 1040);
+
+    assert(remove_recurring_transaction("pay"));
+    assert(recurringList.size == 0);
+    assert(recurringList.cap > 0);
+    assert(process_recurring_transactions(Date(1, 1, 2027)) == 0);
+    assert(walletList[0].balance == 1040);
+    assert(transList.size == 2);
+
+    // Check that removing a middle entry keeps its neighbors accessible.
+    assert(add_recurring_transaction(make_record("A", true)));
+    assert(add_recurring_transaction(make_record("B", false)));
+    assert(add_recurring_transaction(make_record("C", true)));
+    assert(remove_recurring_transaction("B"));
+    assert(find_recurring_index("A") == 0);
+    assert(find_recurring_index("C") == 1);
+    assert(find_recurring_index("B") == -1);
+}
+
 int main(int argc, char *argv[]) {
     Wallet w; w.id = "W1"; w.name = "Cash"; w.balance = 1000;
     walletList.push_back(w);
@@ -70,6 +128,11 @@ int main(int argc, char *argv[]) {
     assert(!is_valid_date(Date(1, 13, 2026)));
     assert(!is_valid_date(Date(0, 1, 2026)));
     assert(compare_dates(Date(31, 12, 2026), Date(1, 1, 2027)) < 0);
+
+    if (argc == 2 && string(argv[1]) == "--changes") {
+        test_schedule_changes();
+        return 0;
+    }
 
     // Seed an unprocessed record to exercise the real application's startup path.
     if (argc == 2 && string(argv[1]) == "--seed-startup") {

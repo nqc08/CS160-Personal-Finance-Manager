@@ -18,6 +18,9 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     # LoadData creates the data directory, just as it does during application startup.
     (folder / 'data').mkdir()
     subprocess.run([str(tests)], cwd=folder, check=True)
+    changes = folder / 'changes'
+    (changes / 'data').mkdir(parents=True)
+    subprocess.run([str(tests), '--changes'], cwd=changes, check=True)
     subprocess.run(flags + [str(root / 'src/main.cpp')] + common + ['-o', str(app)], check=True)
 
     cli = folder / 'cli'
