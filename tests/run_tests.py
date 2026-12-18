@@ -23,13 +23,13 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     cli = folder / 'cli'
     cli.mkdir()
     def run_cli(commands):
-        result = subprocess.run([str(app)], cwd=cli, input=commands, text=True,
+        result = subprocess.run([str(app)], cwd=cli, input='\n' + commands, text=True,
                                 capture_output=True, timeout=10, check=True)
         return result.stdout
 
     # Create master records, then a recurring income eligible immediately.
-    output = run_cli('1\n1\nW1\nCash\n1000\n\n0\n'
-                     '2\n1\nS1\nSalary\n\n0\n'
+    output = run_cli('1\n1\nW1\nCash\n1000\n\n'
+                     '2\n1\nS1\nSalary\n\n'
                      '5\n1\nR1\n1\nCash\nSalary\n100\nMonthly pay\n1 1 2020\n0\n\n0\n')
     assert 'Recurring transaction added.' in output
     assert 'Created 1 recurring transaction(s).' in output
@@ -57,12 +57,12 @@ with tempfile.TemporaryDirectory(prefix='pfm-recurring-') as temporary:
     startup = folder / 'startup'
     (startup / 'data').mkdir(parents=True)
     subprocess.run([str(tests), '--seed-startup'], cwd=startup, check=True)
-    output = subprocess.run([str(app)], cwd=startup, input='\n4\n2\n\n0\n0\n',
+    output = subprocess.run([str(app)], cwd=startup, input='\n\n4\n2\n\n0\n0\n',
                             text=True, capture_output=True, timeout=10, check=True).stdout
     assert 'Created 1 recurring transaction(s).' in output
     assert output.count('Monthly test') == 1
     assert 'Total Balance: 1100' in output
-    output = subprocess.run([str(app)], cwd=startup, input='0\n', text=True,
+    output = subprocess.run([str(app)], cwd=startup, input='\n0\n', text=True,
                             capture_output=True, timeout=10, check=True).stdout
     assert 'Created 1 recurring transaction(s).' not in output
     assert 'Total Balance: 1100' in output
