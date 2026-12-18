@@ -199,6 +199,50 @@ static bool read_period(RecurringTransaction &r) {
     return true;
 }
 
+static bool read_accounts(Transaction &t) {
+    if (walletList.size == 0) {
+        cout << "Create a wallet first.\n";
+        return false;
+    }
+    int count = t.isIncome ? inSource.size : expCategory.size;
+    if (count == 0) {
+        if (t.isIncome) cout << "Create an income source first.\n";
+        else cout << "Create an expense category first.\n";
+        return false;
+    }
+
+    cout << "Available wallets:\n";
+    for (int i = 0; i < walletList.size; i++)
+        cout << "  " << walletList[i].name << '\n';
+    cout << "Wallet name: ";
+    string name;
+    if (!getline(cin, name)) return false;
+    NormalizeName(name);
+    int wallet = find_index_by_name(walletList, name);
+    if (wallet == -1) {
+        cout << "Wallet not found.\n";
+        return false;
+    }
+    t.walletID = walletList[wallet].id;
+
+    cout << (t.isIncome ? "Income sources:\n" : "Expense categories:\n");
+    for (int i = 0; i < count; i++) {
+        if (t.isIncome) cout << "  " << inSource[i].name << '\n';
+        else cout << "  " << expCategory[i].name << '\n';
+    }
+    cout << (t.isIncome ? "Income source name: " : "Expense category name: ");
+    if (!getline(cin, name)) return false;
+    NormalizeName(name);
+    int source = t.isIncome ? find_index_by_name(inSource, name)
+                            : find_index_by_name(expCategory, name);
+    if (source == -1) {
+        cout << (t.isIncome ? "Income source not found.\n" : "Expense category not found.\n");
+        return false;
+    }
+    t.srcID = t.isIncome ? inSource[source].id : expCategory[source].id;
+    return true;
+}
+
 static bool read_details(RecurringTransaction &r) {
     long long type;
     if (!read_number("Type (1 = income, 2 = expense): ", type)) return false;
@@ -208,20 +252,7 @@ static bool read_details(RecurringTransaction &r) {
     }
     Transaction &t = r.transaction;
     t.isIncome = type == 1;
-    string walletName, sourceName;
-    cout << "Wallet name: ";
-    if (!getline(cin, walletName)) return false;
-    cout << (t.isIncome ? "Income source name: " : "Expense category name: ");
-    if (!getline(cin, sourceName)) return false;
-    int wallet = find_index_by_name(walletList, walletName);
-    int source = t.isIncome ? find_index_by_name(inSource, sourceName)
-                            : find_index_by_name(expCategory, sourceName);
-    if (wallet == -1 || source == -1) {
-        cout << "Wallet or source/category missing.\n";
-        return false;
-    }
-    t.walletID = walletList[wallet].id;
-    t.srcID = t.isIncome ? inSource[source].id : expCategory[source].id;
+    if (!read_accounts(t)) return false;
     if (!read_number("Amount: ", t.amount)) return false;
     if (t.amount <= 0) {
         cout << "Amount must be positive.\n";
