@@ -60,13 +60,15 @@ int main() {
     };
     ENTER(false);
 
-    int generated = process_recurring_transactions(current_date());
+    Date today = current_date();
+    int generated = process_recurring_transactions(today);
     // Persist transactions and monthly markers together before accepting more input.
     if (generated > 0) {
         if (!saveCurrentData()) return 1;
         cout << "Created " << generated << " recurring transaction(s).\n";
-        ENTER(0);
     }
+    int blocked = report_blocked_schedules(today);
+    if (generated > 0 || blocked > 0) ENTER(0);
 
     while(true) {
         dashboard();
@@ -243,11 +245,13 @@ int main() {
         }
 
         if (op == 5) {
-            recurring_menu();
-            int added = process_recurring_transactions(current_date());
-            if (!saveCurrentData()) return 1;
-            if (added > 0) cout << "Created " << added << " recurring transaction(s).\n";
-            ENTER(1);
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            bool posted;
+            if (recurring_menu(posted)) {
+                if (!saveCurrentData()) return 1;
+                if (posted) cout << "Created 1 recurring transaction(s).\n";
+            }
+            ENTER(0);
         }
 
         if (op == 6){

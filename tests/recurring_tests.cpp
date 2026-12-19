@@ -6,6 +6,7 @@
 #include <fstream>
 #include <cstdint>
 #include <cassert>
+#include <limits>
 #include <iostream>
 
 RecurringTransaction make_record(const string &id, bool income) {
@@ -20,18 +21,118 @@ RecurringTransaction make_record(const string &id, bool income) {
     return r;
 }
 
+void test_schedule_status() {
+    RecurringTransaction r = make_record("leap", false);
+    r.startDate = Date(29, 2, 2024);
+    r.hasEndDate = true;
+    r.endDate = Date(1, 3, 2024);
+
+    assert(recurring_status(r, Date()) == INVALID_SCHEDULE);
+    assert(recurring_status(r, Date(28, 2, 2024)) == NOT_STARTED);
+    assert(recurring_status(r, r.startDate) == DUE);
+    assert(recurring_status(r, r.endDate) == DUE);
+    assert(recurring_status(r, Date(2, 3, 2024)) == ENDED);
+
+    r.lastGeneratedMonth = 3;
+    r.lastGeneratedYear = 2024;
+    assert(recurring_status(r, r.startDate) == FUTURE_MARKER);
+    assert(recurring_status(r, r.endDate) == ALREADY_POSTED);
+
+    r = make_record("missing", false);
+    r.transaction.srcID = "deleted";
+    assert(recurring_status(r, r.startDate) == MISSING_SOURCE);
+    r.transaction.walletID = "deleted";
+    assert(recurring_status(r, r.startDate) == MISSING_WALLET);
+
+    r = make_record("one-day", true);
+    r.hasEndDate = true;
+    r.endDate = r.startDate;
+    assert(recurring_status(r, r.startDate) == DUE);
+    r.endDate.d--;
+    assert(recurring_status(r, r.startDate) == INVALID_SCHEDULE);
+
+    // Looking at a schedule must never post a payment.
+    assert(transList.size == 0);
+    assert(recurringList.size == 0);
+    assert(walletList[0].balance == 1000);
+}
+
+void test_schedule_changes() {
+    Date today(15, 11, 2026);
+    RecurringTransaction original = make_record("pay", true);
+    assert(!update_recurring_transaction(original));
+    assert(!remove_recurring_transaction("missing"));
+    assert(add_recurring_transaction(original));
+    assert(process_recurring_transactions(today) == 1);
+
+    RecurringTransaction edit = make_record("pay", false);
+    edit.transaction.amount = 60;
+    edit.transaction.note = "Lunch";
+    edit.lastGeneratedYear = 2099;
+    edit.lastGeneratedMonth = 12;
+    assert(update_recurring_transaction(edit));
+    assert(recurringList[0].lastGeneratedMonth == 11);
+    assert(recurringList[0].lastGeneratedYear == 2026);
+    assert(process_recurring_transactions(today) == 0);
+    assert(transList.size == 1);
+    assert(transList[0].isIncome);
+    assert(transList[0].amount == 100);
+    assert(walletList[0].balance == 1100);
+
+    // A failed edit leaves the valid expense in place.
+    edit.transaction.amount = 0;
+    assert(!update_recurring_transaction(edit));
+    edit.transaction.amount = 500;
+    edit.transaction.walletID = "invalid";
+    assert(!update_recurring_transaction(edit));
+    assert(recurringList[0].transaction.amount == 60);
+    assert(recurringList[0].transaction.walletID == "W1");
+
+    assert(SaveData(walletList, inSource, expCategory, transList, recurringList));
+    assert(LoadData(walletList, inSource, expCategory, transList, recurringList)
+           == LoadStatus::SUCCESS);
+    assert(process_recurring_transactions(today) == 0);
+    assert(process_recurring_transactions(Date(1, 12, 2026)) == 1);
+    assert(transList.size == 2);
+    assert(!transList[1].isIncome);
+    assert(transList[1].note == "Lunch");
+    assert(walletList[0].balance == 1040);
+
+    assert(remove_recurring_transaction("pay"));
+    assert(recurringList.size == 0);
+    assert(recurringList.cap > 0);
+    assert(process_recurring_transactions(Date(1, 1, 2027)) == 0);
+    assert(walletList[0].balance == 1040);
+    assert(transList.size == 2);
+
+    // Check that removing a middle entry keeps its neighbors accessible.
+    assert(add_recurring_transaction(make_record("A", true)));
+    assert(add_recurring_transaction(make_record("B", false)));
+    assert(add_recurring_transaction(make_record("C", true)));
+    assert(remove_recurring_transaction("B"));
+    assert(find_recurring_index("A") == 0);
+    assert(find_recurring_index("C") == 1);
+    assert(find_recurring_index("B") == -1);
+}
+
 int main(int argc, char *argv[]) {
     Wallet w; w.id = "W1"; w.name = "Cash"; w.balance = 1000;
     walletList.push_back(w);
     IncomeSource s; s.id = "S1"; s.name = "Salary"; inSource.push_back(s);
     ExpenseCategory c; c.id = "C1"; c.name = "Food"; expCategory.push_back(c);
 
+    test_schedule_status();
     assert(is_valid_date(Date(29, 2, 2024)));
     assert(!is_valid_date(Date(29, 2, 2026)));
     assert(!is_valid_date(Date(31, 4, 2026)));
     assert(!is_valid_date(Date(1, 13, 2026)));
     assert(!is_valid_date(Date(0, 1, 2026)));
     assert(compare_dates(Date(31, 12, 2026), Date(1, 1, 2027)) < 0);
+
+    if (argc == 2 && string(argv[1]) == "--changes") {
+        test_schedule_changes();
+        return 0;
+    }
 
     // Seed an unprocessed record to exercise the real application's startup path.
     if (argc == 2 && string(argv[1]) == "--seed-startup") {
@@ -46,6 +147,13 @@ int main(int argc, char *argv[]) {
     assert(add_recurring_transaction(income));
     assert(!add_recurring_transaction(income)); // Duplicate ID.
     RecurringTransaction invalid = make_record("bad", true);
+    assert(find_recurring_index("R1") == 0);
+    assert(find_recurring_index("R2") == -1);
+    assert(!add_recurring_transaction(make_record("", true)));
+    assert(!add_recurring_transaction(make_record("two words", true)));
+    assert(!add_recurring_transaction(make_record("R\t2", false)));
+    assert(recurringList.size == 1);
+
     invalid.transaction.amount = 0;
     assert(!add_recurring_transaction(invalid));
     invalid.transaction.amount = -1;
@@ -63,6 +171,23 @@ int main(int argc, char *argv[]) {
     invalid = make_record("bad", true);
     invalid.transaction.srcID = "missing";
     assert(!add_recurring_transaction(invalid));
+
+    // An unsafe posting must remain eligible for a later attempt.
+    Date firstDay(15, 11, 2026);
+    walletList[0].balance = numeric_limits<long long>::max() - 99;
+    assert(recurring_status(income, firstDay) == BALANCE_LIMIT);
+    assert(process_recurring_transactions(firstDay) == 0);
+    assert(recurringList[0].lastGeneratedMonth == 0);
+    assert(transList.size == 0);
+    walletList[0].balance--;
+    assert(recurring_status(income, firstDay) == DUE);
+
+    RecurringTransaction debit = make_record("limit", false);
+    walletList[0].balance = numeric_limits<long long>::min() + 99;
+    assert(recurring_status(debit, firstDay) == BALANCE_LIMIT);
+    walletList[0].balance++;
+    assert(recurring_status(debit, firstDay) == DUE);
+    walletList[0].balance = 1000;
 
     assert(process_recurring_transactions(Date(14, 11, 2026)) == 0);
     assert(process_recurring_transactions(Date(15, 11, 2026)) == 1);

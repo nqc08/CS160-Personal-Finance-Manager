@@ -28,11 +28,55 @@ start date 1 November 2026, and no end date. The first eligible opening in
 November records 5000000. Opening again that month adds nothing. The first
 opening in December creates one new transaction.
 
-Generation runs after loading at startup and after using the recurring menu.
+At startup the program checks every schedule. Adding or editing a schedule
+checks only that schedule. Viewing, cancelling and removing never post money.
 Start and end dates are inclusive. Each generated transaction is dated today.
 There is no specific payment day or catch-up for months when the application
 was not opened. These are simple interpretations of the guide's current-month requirement.
 Moving the clock to an earlier month does not cause another generation.
+
+## Editing and removing schedules
+
+Open dashboard option 5, then choose one action.
+
+| Option | Action | What changes |
+|---|---|---|
+| 1 | Add | Creates a new schedule with a unique ID |
+| 2 | View | Lists names, amounts, dates, posting status and the last posted month |
+| 3 | Edit | Replaces the selected details after confirmation |
+| 4 | Remove | Stops future payments and keeps history |
+| 0 | Back | Leaves all schedules unchanged |
+
+For an edit, select the recurring ID and enter the complete replacement
+details. The ID stays fixed. Review the preview and enter 1 to save or
+0 to cancel. Invalid input or an interrupted edit leaves the old data intact.
+
+For example, suppose December's salary of 500 has posted. Change the salary
+to 600 in December. The wallet keeps the original 500 and the December entry
+stays in history. The next eligible month uses 600. Editing an unposted
+schedule can create a payment immediately if it is due.
+
+Removal requires confirmation. Adding a new schedule after removal starts
+with an empty posting history, even if you reuse the old ID. Use Edit to
+change an existing payment without losing its monthly marker.
+
+## Reading the status
+
+| Status | Meaning or action |
+|---|---|
+| Not started | The start date is still ahead |
+| Ended | The optional end date has passed |
+| Posted this month | No more payments this month |
+| Due now | The current period can post |
+| Check system date | The last posting belongs to a later month |
+| Wallet missing | Edit the schedule and choose an existing wallet |
+| Source or category missing | Edit the schedule and select an existing source or category |
+| Amount exceeds balance limits | Check the amount and wallet balance before retrying |
+| Invalid date or schedule | Check the system date and configured period |
+
+A skipped payment keeps its previous marker. Correcting a blocked schedule
+allows another attempt. The balance check covers the individual wallet that
+receives the recurring transaction.
 
 ## Structure
 
@@ -64,7 +108,12 @@ array implementation. Do not copy a DynamicArray by value; pass it by reference.
 - `record_transaction(transaction, transactions)`: validates an ordinary transaction,
   appends it to the supplied list, and increases or decreases its wallet balance.
   Both manual and recurring transactions use this function.
-- `recurring_menu()`: handles the add/view CLI and returns after one action.
+- `recurring_status(record, today)` checks eligibility without changing data.
+- `update_recurring_transaction(record)` validates the replacement before
+  updating the existing configuration and keeping its generation markers.
+- `remove_recurring_transaction(id)` removes only the configuration.
+- `recurring_menu(posted)` returns whether to save changes. Its output
+  parameter reports whether the action also created a transaction.
 - `is_valid_date()` and `compare_dates()`: check calendar dates and compare them.
 
 Processing order:
@@ -121,7 +170,19 @@ The CLI checks create a recurring income, reopen the application, verify no
 same-month duplicate, inspect configuration names and history, verify ordinary
 transaction persistence, and test generation of a pending record at startup.
 
-Known scope limits: no edit/delete recurring menu, no missed-month backfill,
-and no statistics module. Older menus still have their existing input-handling
-limitations. This module does not change how IDs are manually assigned to
-wallets, sources, or categories; do not reuse a deleted entity's ID for a different entity.
+The CLI tests also cover input errors, interrupted edits, cancellation,
+removal, creating a new schedule after deletion and repairing a blocked amount.
+
+## Demo checklist
+
+1. Add a wallet and income source. Note the opening balance.
+2. Add an income starting today. Verify one payment in history.
+3. Restart and check that the balance stays the same.
+4. Edit the amount. Verify that this month's history stays unchanged.
+5. Cancel removal, then confirm removal. Check history again after restart.
+
+## Limits
+
+There is no missed-month backfill. A deleted wallet, source or category
+can still appear in older history. Avoid assigning its ID to a different
+entity because historical entries use IDs to look up names.
